@@ -28,8 +28,14 @@ def split_data(args):
   val_parts = []
   test_parts = []
 
+  novel_set = set(args.novel_classes)
+
   for label, group in df.groupby("label", sort=True):
     n_cls = len(group)
+    if label in novel_set:
+      test_parts.append(group)
+      continue
+
     if n_cls < args.min_samples * 3:
       raise ValueError(f"Label '{label}' has only {n_cls} samples (need >= {args.min_samples * 3})")
 
@@ -47,9 +53,9 @@ def split_data(args):
     val_parts.append(val_g)
     test_parts.append(test_g)
 
-  train: pd.DataFrame = pd.concat(train_parts, ignore_index=True)
-  val: pd.DataFrame = pd.concat(val_parts, ignore_index=True)
-  test: pd.DataFrame = pd.concat(test_parts, ignore_index=True)
+  train = pd.concat(train_parts, ignore_index=True)
+  val = pd.concat(val_parts, ignore_index=True)
+  test = pd.concat(test_parts, ignore_index=True)
 
   train_dist = train.groupby("label").size().reset_index(name="#")
   train_dist["%"] = train_dist["#"] / train_dist["#"].sum()
@@ -113,6 +119,12 @@ if __name__ == "__main__":
   parser.add_argument("--min_samples", type=int, default=2, help="Minimum samples per class in each split")
   parser.add_argument("--seed", type=int, default=224, help="Random seed for reproducibility")
   parser.add_argument("--export", action="store_true", help="Enable if you want to create a new train/val/test")
+  parser.add_argument(
+      "--novel_classes", 
+      nargs="*", 
+      default=[3], 
+      help="Classes reserved exclusively for Test set (Open-Set)"
+  )
 
   args = parser.parse_args()
   split_data(args)
